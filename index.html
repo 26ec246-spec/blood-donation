@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blood Donation Finder</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f6f8;
+      color: #242424;
+    }
+
+    header {
+      padding: 28px 16px;
+      text-align: center;
+      color: white;
+      background: #b42332;
+    }
+
+    header h1 { margin: 0 0 8px; }
+    header p { margin: 0; }
+
+    main {
+      width: min(900px, 92%);
+      margin: 24px auto;
+    }
+
+    section {
+      margin-bottom: 20px;
+      padding: 20px;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 2px 8px #00000012;
+    }
+
+    h2 { margin-top: 0; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      color: white;
+      background: #b42332;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover { background: #901b28; }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .donor {
+      margin-top: 12px;
+      padding: 14px;
+      border-left: 5px solid #b42332;
+      border-radius: 5px;
+      background: #fff7f7;
+    }
+
+    .donor h3 { margin: 0 0 8px; }
+    .donor p { margin: 5px 0; }
+    .empty { color: #666; }
+
+    @media (max-width: 520px) {
+      .search-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Blood Donation Finder</h1>
+    <p>Register as a donor or find donors in your city.</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Register as a Donor</h2>
+      <form id="donorForm">
+        <div class="form-grid">
+          <div>
+            <label for="name">Name</label>
+            <input id="name" required maxlength="60" />
+          </div>
+          <div>
+            <label for="city">City</label>
+            <input id="city" required maxlength="60" />
+          </div>
+          <div>
+            <label for="bloodGroup">Blood group</label>
+            <select id="bloodGroup" required>
+              <option value="">Choose one</option>
+              <option>A+</option><option>A-</option>
+              <option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option>
+              <option>O+</option><option>O-</option>
+            </select>
+          </div>
+          <div>
+            <label for="phone">Phone number</label>
+            <input id="phone" type="tel" required maxlength="20"
+                   placeholder="For example: 9876543210" />
+          </div>
+        </div>
+        <p><button type="submit">Add my details</button></p>
+      </form>
+    </section>
+
+    <section>
+      <h2>Find Donors</h2>
+      <div class="search-row">
+        <div>
+          <label for="searchGroup">Blood group</label>
+          <select id="searchGroup">
+            <option value="">All blood groups</option>
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option>
+            <option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div>
+          <label for="searchCity">City</label>
+          <input id="searchCity" placeholder="Enter a city" />
+        </div>
+      </div>
+      <div id="donorList"></div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("donorForm");
+    const list = document.getElementById("donorList");
+    const searchGroup = document.getElementById("searchGroup");
+    const searchCity = document.getElementById("searchCity");
+
+    let donors = JSON.parse(localStorage.getItem("bloodDonors") || "[]");
+
+    function saveDonors() {
+      localStorage.setItem("bloodDonors", JSON.stringify(donors));
+    }
+
+    function showDonors() {
+      const group = searchGroup.value;
+      const city = searchCity.value.trim().toLowerCase();
+
+      const matches = donors.filter(donor =>
+        (!group || donor.bloodGroup === group) &&
+        (!city || donor.city.toLowerCase().includes(city))
+      );
+
+      list.replaceChildren();
+
+      if (matches.length === 0) {
+        const message = document.createElement("p");
+        message.className = "empty";
+        message.textContent = "No matching donors found.";
+        list.append(message);
+        return;
+      }
+
+      for (const donor of matches) {
+        const card = document.createElement("article");
+        card.className = "donor";
+
+        const title = document.createElement("h3");
+        title.textContent = `${donor.name} — ${donor.bloodGroup}`;
+
+        const location = document.createElement("p");
+        location.textContent = `City: ${donor.city}`;
+
+        const phone = document.createElement("p");
+        phone.textContent = `Phone: ${donor.phone}`;
+
+        card.append(title, location, phone);
+        list.append(card);
+      }
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+
+      donors.push({
+        name: document.getElementById("name").value.trim(),
+        city: document.getElementById("city").value.trim(),
+        bloodGroup: document.getElementById("bloodGroup").value,
+        phone: document.getElementById("phone").value.trim()
+      });
+
+      saveDonors();
+      form.reset();
+      showDonors();
+    });
+
+    searchGroup.addEventListener("change", showDonors);
+    searchCity.addEventListener("input", showDonors);
+
+    showDonors();
+  </script>
+</body>
+</html>
